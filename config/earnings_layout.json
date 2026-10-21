@@ -1,0 +1,16 @@
+{
+  "name": "earnings_2025",
+  "description": "Stand-in for the ESDC flat ASCII earnings extract. Positions are SAS 1-based.",
+  "record_length": 53,
+  "fields": [
+    {"name": "person_id", "sas_input": "@1 person_id $10.", "start": 1, "length": 10, "type": "char"},
+    {"name": "birth_year", "sas_input": "@11 birth_year 4.", "start": 11, "length": 4, "type": "int"},
+    {"name": "sex", "sas_input": "@15 sex $1.", "start": 15, "length": 1, "type": "char"},
+    {"name": "province", "sas_input": "@16 province $2.", "start": 16, "length": 2, "type": "char"},
+    {"name": "record_year", "sas_input": "@18 record_year 4.", "start": 18, "length": 4, "type": "int"},
+    {"name": "empl_earn", "sas_input": "@22 empl_earn 11.", "start": 22, "length": 11, "type": "decimal", "decimals": 2},
+    {"name": "self_earn", "sas_input": "@33 self_earn 11.", "start": 33, "length": 11, "type": "decimal", "decimals": 2},
+    {"name": "contrib_ee", "sas_input": "@44 contrib_ee 9.", "start": 44, "length": 9, "type": "decimal", "decimals": 2},
+    {"name": "status", "sas_input": "@53 status $1.", "start": 53, "length": 1, "type": "char"}
+  ]
+}

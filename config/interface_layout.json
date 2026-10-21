@@ -1,0 +1,16 @@
+{
+  "name": "projection_interface",
+  "description": "Interface file for the projection. Detail records (D) carry one group and projection year. The trailer (T) carries the record count and grand total. Positions are SAS 1-based.",
+  "record_length": 40,
+  "fields": [
+    {"name": "rec_type", "sas_input": "@1 rec_type $1.", "start": 1, "length": 1, "type": "char"},
+    {"name": "province", "sas_input": "@2 province $2.", "start": 2, "length": 2, "type": "char"},
+    {"name": "sex", "sas_input": "@4 sex $1.", "start": 4, "length": 1, "type": "char"},
+    {"name": "age_band", "sas_input": "@5 age_band $2.", "start": 5, "length": 2, "type": "char"},
+    {"name": "proj_year", "sas_input": "@7 proj_year 4.", "start": 7, "length": 4, "type": "int"},
+    {"name": "scenario", "sas_input": "@11 scenario $1.", "start": 11, "length": 1, "type": "char"},
+    {"name": "n_persons", "sas_input": "@12 n_persons 9.", "start": 12, "length": 9, "type": "int"},
+    {"name": "contrib_total", "sas_input": "@21 contrib_total 14.2", "start": 21, "length": 14, "type": "decimal", "decimals": 2},
+    {"name": "filler", "sas_input": "@35 filler $6.", "start": 35, "length": 6, "type": "char"}
+  ]
+}

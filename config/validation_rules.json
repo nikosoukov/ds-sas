@@ -1,0 +1,63 @@
+{
+  "description": "Validation rules as data. pandas_expr is evaluated with df in scope; spark_sql_expr is the equivalent predicate for Spark notebooks. A row that matches a rule fails it. max_reject_rate is the PASS threshold for the rule's reject rate. expected_reject_counts are the seeded anomaly counts in the synthetic earnings file (the generator and the Spark notebook both read them from here).",
+  "expected_reject_counts": {
+    "neg_empl_earn": 3000,
+    "missing_empl_earn": 4000,
+    "birth_year_range": 2000,
+    "invalid_province": 2000,
+    "contrib_above_max": 2000,
+    "dup_person_year": 2000
+  },
+  "rules": [
+    {
+      "rule_name": "neg_empl_earn",
+      "description": "Employment earnings below zero. Blank values are not flagged here; missing_empl_earn owns them.",
+      "kind": "expr",
+      "pandas_expr": "df['empl_earn'] < 0",
+      "spark_sql_expr": "empl_earn < 0",
+      "max_reject_rate": 0.01
+    },
+    {
+      "rule_name": "missing_empl_earn",
+      "description": "Employment earnings blank in the source file.",
+      "kind": "expr",
+      "pandas_expr": "df['empl_earn'].isna()",
+      "spark_sql_expr": "empl_earn IS NULL",
+      "max_reject_rate": 0.01
+    },
+    {
+      "rule_name": "birth_year_range",
+      "description": "Birth year outside 1925 to 2009.",
+      "kind": "expr",
+      "pandas_expr": "~df['birth_year'].between(1925, 2009)",
+      "spark_sql_expr": "birth_year NOT BETWEEN 1925 AND 2009",
+      "max_reject_rate": 0.01
+    },
+    {
+      "rule_name": "invalid_province",
+      "description": "Province code not in ref.provinces (anti-join).",
+      "kind": "not_in_reference",
+      "column": "province",
+      "reference": "provinces",
+      "reference_column": "code",
+      "spark_sql_expr": "province NOT IN (SELECT code FROM ref.provinces)",
+      "max_reject_rate": 0.01
+    },
+    {
+      "rule_name": "contrib_above_max",
+      "description": "Employee contribution above the illustrative maximum for the record year (from ref.plan_parameters).",
+      "kind": "expr",
+      "pandas_expr": "df['contrib_ee'] > max_contrib_ee",
+      "spark_sql_expr": "contrib_ee > {max_contrib_ee}",
+      "max_reject_rate": 0.01
+    },
+    {
+      "rule_name": "dup_person_year",
+      "description": "Duplicate (person_id, record_year). The first occurrence in line order is kept.",
+      "kind": "duplicate",
+      "keys": ["person_id", "record_year"],
+      "spark_sql_expr": "count(*) OVER (PARTITION BY person_id, record_year ORDER BY line_no) > 1",
+      "max_reject_rate": 0.01
+    }
+  ]
+}

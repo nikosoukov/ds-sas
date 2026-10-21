@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Local lakehouse stand-in for development runs (never commit generated data)
+local_lake/
+data/local/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/

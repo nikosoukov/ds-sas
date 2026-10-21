@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ds-sas-helpers"
+version = "0.1.0"
+description = "Helpers for the OSFI Session 3 Fabric demos: Data Science and SAS-to-Python. Synthetic data only."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pandas>=2.2"]
+
+[project.optional-dependencies]
+ds = ["scikit-learn>=1.4"]
+oca = ["duckdb>=1.0", "pyreadstat>=1.2", "deltalake>=0.18", "openpyxl>=3.1"]
+dev = [
+  "pytest>=8",
+  "scikit-learn>=1.4",
+  "duckdb>=1.0",
+  "pyreadstat>=1.2",
+  "deltalake>=0.18",
+  "openpyxl>=3.1",
+  "pyarrow>=15",
+  "matplotlib>=3.8",
+  "nbformat>=5.10",
+  "nbclient>=0.10",
+  "ipykernel>=6.29",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ds_helpers*", "oca_helpers*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
