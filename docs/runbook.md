@@ -6,6 +6,26 @@ This is the click-by-click script for the nine live demos. Each demo gives its d
 
 Sources: `docs/demo-build-brief.md` sections 4, 5 and 8, the notebooks, and the two pipeline definitions. Paths below are repo paths.
 
+**Also read:** [`speaker-guide.md`](speaker-guide.md) for the prescriptive script with the meaning of every action, and [`build-log.md`](build-log.md) for the real workspace, item IDs, URLs, run IDs and measured timings.
+
+## Status of the live environment (MCAPS tenant)
+
+- Workspace `OSFI-DS-SAS-Dev` on capacity `fabricf4fdw01` (F64, Canada Central; the brief asks for F4, none exists). Direct link: https://app.fabric.microsoft.com/groups/5920e6b4-3699-4e9d-a190-16256cf4cd3f
+- **Part II (Demos 6 to 9) is built and ran green**, including `pl_oca_annual` (run `51f7eae3-…`, 714 s).
+- **Part I (Demos 1 to 5):** items exist, but the notebooks were run only in the first rehearsal tenant (Demos 1 to 4; Demo 4 fails its v2-beats-v1 check; Demo 5 not run).
+- The capacity is **paused** after the build. Resume it before rehearsal.
+
+## Measured timings (Part II, Fabric)
+
+| Demo | Item | Measured | Budget | Note |
+|---|---|---|---|---|
+| 6 | `nb_sas_01_import` | 107 s (warm Spark session) | 7 min | A cold Spark session adds about 3 minutes: start it at 9:00 |
+| 7 | `nb_sas_02_validate` | 72 s | 7 min | |
+| 8 | `nb_sas_03_statistics` | 10 s | 7 min | Python engine, 2 vCores |
+| 9 | `nb_sas_04_projection` | 10 s | 7 min | |
+| 9 | `nb_sas_05_reconcile` | 9 s | 7 min | |
+| 9 | `pl_oca_annual` | 714 s end to end | 7 min | **Show the pre-run in the Monitoring hub; do not run it live** (two cold Spark starts) |
+
 ## Timing
 
 | Demo | Deck slide(s) | Notebook or item | Budget (min) |
@@ -26,12 +46,12 @@ Part I (9:30 to 10:30, Demos 1 to 5) budgets 33 minutes. Part II (10:30 to 11:30
 
 ### Items that must exist
 
-1. Dev workspace on the F4 capacity in Canada Central, Git-connected to this repo under `/fabric-ds-sas-workspace`. Use Option A (`OSFI-DS-SAS-Dev`, with a cross-workspace shortcut to `lh_silver`) or Option B (Tuesday's Dev workspace), as decided in brief section 0. Use the same workspace for every step.
-2. Environment `env_ds_osfi`, published and attached to the Spark notebooks. Record its library versions in the README.
-3. Lakehouse `lh_ds` (schemas on), with the shortcut to `lh_silver`.
-4. Lakehouse `lh_oca` (schemas on), with `config/` uploaded to `Files/config/`.
-5. `src/ds_helpers`, `src/oca_helpers` and `data_gen` uploaded to the resources of `nb_sas_00` and `nb_sas_03` to `nb_sas_05`.
-6. Pipelines `pl_ds_monthly_scoring` and `pl_oca_annual`, built from their definitions in `pipelines/`.
+1. Dev workspace `OSFI-DS-SAS-Dev` (Option A) with a cross-workspace shortcut to the stand-in `lh_silver` in `OSFI-Workshop-Dev`. **`python -m deploy.deploy` creates all of this** (see README, "Deploy to a new workspace"). The workspace is not Git-connected yet: do it in Workspace settings, Git integration (see `build-log.md` section 6).
+2. Environment `env_ds_osfi`, published and attached to the Spark notebooks. Library versions are recorded in the README.
+3. Lakehouse `lh_ds` (schemas on), with the shortcut `Tables/silver/customers`.
+4. Lakehouse `lh_oca` (schemas on), with `config/` in `Files/config/` and the helper code in `Files/code/` (uploaded by `deploy`).
+5. The Python notebooks (`nb_sas_00`, `nb_sas_03` to `nb_sas_05`) read the helpers from `Files/code` and `pyreadstat` from `Files/pylibs`; no manual resource upload.
+6. Pipelines `pl_ds_monthly_scoring` and `pl_oca_annual`, created by `deploy` from the definitions in `pipelines/`. The alert branch is a Fail activity until a Teams or Outlook connection is created in the UI.
 
 ### Pre-run, in this order (keep every output)
 
@@ -217,7 +237,7 @@ Expected counts, from `config/validation_rules.json`: `neg_empl_earn` 3,000; `mi
 6. Run **Step 2: the fixed version**. Point at PASSES and the printed tolerances, rtol 1e-9 and atol 0.005. *Say:* "Equality is stated with tolerances, and the tolerances are printed on screen."
 7. Run **Step 3: the interface file, byte for byte**. Point at byte-equal, the matching SHA-256 values and no differing offset. *Say:* "Byte level for the interface file, with no tolerance."
 8. Run **Step 4: the reconciliation record in `oca.dq_results`**. Point at `RECONCILIATION PASS`. *Say:* "The result is stored as a record, not only printed."
-9. Open `pl_oca_annual` in the Monitoring hub (pre-run run). Point at the five green notebook activities, `act_alert` not run, and the `act_reconcile` output with `RECONCILIATION PASS` and the SHA-256. *Say:* "One parameterized pipeline, with an alert on failure." If time allows, trigger one live run with `scenario = B`.
+9. Open `pl_oca_annual` in the Monitoring hub (pre-run run). Point at the five green notebook activities, `act_alert` not run, and the `act_reconcile` output with `RECONCILIATION PASS` and the SHA-256. *Say:* "One parameterized pipeline, with an alert on failure." Do not trigger a live run: it takes about 12 minutes (measured), well over the 7-minute budget.
 
 **Fallback:** If a live step or the pipeline stalls, stop and open the pre-run `pl_oca_annual` run in the Monitoring hub. Narrate the `act_reconcile` output (`RECONCILIATION PASS` and the SHA-256).
 

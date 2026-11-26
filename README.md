@@ -4,6 +4,20 @@ Live demos for **Microsoft Fabric for Data Scientists & SAS to Python** (Thursda
 
 > **SYNTHETIC DATA · for training only · no OSFI or OCA data.** Every value is generated with a fixed seed. The actuarial parameters are illustrative (`is_illustrative = true`) and are not official CPP, EI or OAS values.
 
+## What this is, and how to demo it in 5 lines
+
+**What:** a Fabric workspace `OSFI-DS-SAS-Dev` with 12 notebooks, 2 pipelines, 2 lakehouses and an Environment. Part I shows data science on Fabric (Spark ML, Data Wrangler, MLflow, AutoML, batch scoring). Part II shows SAS to Python: import, validate, statistics, projection, and a proof that Python equals SAS (to the cent, and to the byte).
+
+1. **Resume the capacity** (`fabricf4fdw01`, F64 Canada Central) and open the tabs in [docs/build-log.md](docs/build-log.md) section 7.
+2. **Follow the script** in [docs/speaker-guide.md](docs/speaker-guide.md): every action has what to say and what it means.
+3. **Use the click path and fallbacks** in [docs/runbook.md](docs/runbook.md). If a cell stalls, narrate its saved output.
+4. **Land each demo on one number:** 1,000,000 file lines = 1,000,000 rows; 1,000,000 = 985,000 + 15,000; two engines identical; same SHA-256.
+5. **Show the pre-run of `pl_oca_annual`** in the Monitoring hub (about 12 minutes end to end, so it is not run live).
+
+**Live environment (MCAPS tenant):** [OSFI-DS-SAS-Dev](https://app.fabric.microsoft.com/groups/5920e6b4-3699-4e9d-a190-16256cf4cd3f) · [lh_oca](https://app.fabric.microsoft.com/groups/5920e6b4-3699-4e9d-a190-16256cf4cd3f/lakehouses/41279361-2844-48af-a5fd-5e101730b790) · [pl_oca_annual](https://app.fabric.microsoft.com/groups/5920e6b4-3699-4e9d-a190-16256cf4cd3f/pipelines/33ca0b3d-0283-46a0-952f-86d5a35d28b2) · [Monitoring hub](https://app.fabric.microsoft.com/monitoringhub). All item IDs, run IDs, timings and acceptance results are in [docs/build-log.md](docs/build-log.md).
+
+**Status:** Part II (Demos 6 to 9) ran green in Fabric. Part I was rehearsed in a first tenant (Demo 4 does not yet pass its v2-beats-v1 check; Demo 5 not run). Capacity deviation: the brief asks for F4; the build used an F64 in Canada Central.
+
 ## What is in the repo
 
 | Part | Folder | What it covers |
@@ -12,8 +26,9 @@ Live demos for **Microsoft Fabric for Data Scientists & SAS to Python** (Thursda
 | Helpers | `src/ds_helpers/`, `src/oca_helpers/` | Cleaning that matches the Data Wrangler export, metrics, MLflow tags, SAS-compatible semantics, fixed-width I/O, rules as data, reconciliation. |
 | Part I (Data Science) | `notebooks/nb_ds_*.ipynb`, `pipelines/pl_ds_monthly_scoring.md` | Spark ML baseline, Data Wrangler, MLflow experiments and registry, FLAML and SynapseML, batch scoring with drift check. |
 | Part II (SAS to Python) | `sas/`, `notebooks/nb_sas_*.ipynb`, `pipelines/pl_oca_annual.md` | SAS reference programs (shown, never run), import, validation, statistics, projection, byte-level reconciliation. |
-| Runbook | `docs/` | Demo script, rehearsal checklist, and the build brief. |
-| Tests | `tests/` | pytest suite for the helpers, the generators, and an end-to-end check of the Part II logic against the reference outputs. |
+| Runbook | `docs/` | [Speaker guide](docs/speaker-guide.md) (what to do, say, and what it means), demo runbook, rehearsal checklist, build log with real IDs and timings, and the build brief. |
+| Deploy | `deploy/` | Idempotent scripts that build and run the whole Fabric environment (see "Deploy to a new workspace"). |
+| Tests | `tests/` | pytest suite for the helpers, the generators, the Delta I/O helper, and an end-to-end check of the Part II logic against the reference outputs. |
 
 ## Quick start (local)
 
@@ -67,32 +82,64 @@ Seeded earnings anomalies (exact counts, disjoint):
 
 Bronze rows equal silver rows plus distinct rejected rows: 1,000,000 = 985,000 + 15,000.
 
-## Fabric setup (for the live demo)
+## Deploy to a new workspace (one command)
 
-Build these in the Dev workspace on the same F4 capacity as the Oct 20 kit (see brief section 0).
+The build is reproducible with the scripts in `deploy/`. They use your `az login` session, call the Fabric REST, OneLake and Livy APIs, and are idempotent: items are found by name and updated, so re-running is safe. No secret is read, written or logged.
 
-1. **Lakehouses.** `lh_ds` (schemas enabled) for Part I. `lh_oca` (schemas enabled) for Part II, with `Files/` and `Tables/`.
-2. **Shortcut.** In `lh_ds`, create a OneLake shortcut to Tuesday's `lh_silver` (brief section 0, option A) or reuse the Dev workspace (option B).
-3. **Environment `env_ds_osfi`.** Attach these libraries and pin the versions you record in the table below:
-   - `mlflow`, `flaml`, `xgboost` (FLAML's estimator list uses it), `lightgbm`, `scikit-learn`, `matplotlib`, optional `shap`
-   - the `ds_sas_helpers` wheel built from this repo (`python -m pip wheel . --no-deps`). It contains `ds_helpers` and `oca_helpers`.
-   - for the Spark notebooks, `pandas` and `pyarrow` (Spark-to-pandas conversion and pandas UDFs). `nb_ds_00` also imports `data_gen`, which needs only `numpy` and `pandas`. Upload `data_gen/` as Python files (see step 4).
-4. **Python notebook resources.** Upload `src/ds_helpers/`, `src/oca_helpers/` and `data_gen/` to the resources folder of each Python notebook (`nb_sas_00` and `nb_sas_03` to `nb_sas_05`). The notebook bootstrap cell inserts `builtin` on `sys.path`. Also upload `duckdb`, `pyreadstat`, `deltalake` and `openpyxl` if the default Python runtime does not already provide them. Do not use `%pip` in the demo notebooks.
-5. **Config files.** Upload `config/` to `lh_oca/Files/config/`. The notebooks read the layouts and rules from there.
-6. **Git.** Connect the Dev workspace to this repo under folder `/fabric-ds-sas-workspace` (brief section 0). Notebooks are committed from Fabric's Source control pane so the Git copy is in Fabric's format.
+```powershell
+az login                                   # the account that owns the target capacity
+python -m pip install -r requirements-dev.txt
+python -m deploy.deploy                    # workspaces, lakehouses, stand-in lh_silver, shortcut, environment, code, notebooks, pipelines
+python -m deploy.run_all part2             # nb_sas_00 .. nb_sas_05 through the Jobs API (see note below)
+python -m deploy.run_all "pl:pl_oca_annual:record_year=2025,scenario=B"
+```
 
-### Pinned versions (record when published)
+What `deploy` does, step by step (run one step with `python -m deploy.deploy <step>`):
 
-| Package | Local test version | Fabric Environment version |
-|---|---|---|
-| Python | 3.12.10 | _record_ |
-| pandas | 3.0.3 | _record_ |
-| numpy | 2.4.4 | _record_ |
-| scikit-learn | 1.9.1 | _record_ |
-| pyreadstat | 1.3.6 | _record_ |
-| duckdb | 1.5.6 | _record_ |
-| deltalake | 1.6.6 | _record_ |
-| mlflow, flaml, lightgbm, shap, matplotlib | not tested locally | _record_ |
+| Step | What it creates |
+|---|---|
+| `workspaces` | `OSFI-DS-SAS-Dev` and the stand-in `OSFI-Workshop-Dev` on an **Active** capacity, plus `lh_ds`, `lh_oca` and `lh_silver` (schemas enabled) |
+| `silver` | Synthetic `silver.customers` (350,000 IDs) in the stand-in `lh_silver` |
+| `shortcut` | Cross-workspace OneLake shortcut `lh_ds/Tables/silver/customers` |
+| `env` | Environment `env_ds_osfi` with the `ds_sas_helpers` wheel (built from this repo), published |
+| `code` | Helper code and `config/` into `Files/code` and `Files/config` of both lakehouses, plus vendored `pyreadstat` in `Files/pylibs` |
+| `notebooks` | The 12 notebooks, with default lakehouse and (Spark only) `env_ds_osfi` attached |
+| `pipelines` | `pl_ds_monthly_scoring` and `pl_oca_annual` from `pipelines/*.md` (REST item definitions) |
+
+Other scripts: `deploy/run_all.py` (Jobs API runs, recorded in `docs/evidence/runs.jsonl`), `deploy/sparkexec.py` and `deploy/pyexec.py` (run notebooks cell by cell and capture the outputs and real error messages), `deploy/export_evidence.py` (outputs to markdown), `deploy/reset.py` (see Reset).
+
+Settings and limits:
+
+- **Capacity.** The brief asks for an F4 in Canada Central. `deploy` picks an Active capacity (F4 first, then larger). Force one with `$env:OSFI_CAPACITY_ID="<id>"`. A paused capacity fails with `CapacityNotActive`: resume it first.
+- **Spark node size.** Default 4 cores per node and 2 executors, so the Environment fits small pools. On a larger capacity use `$env:OSFI_SPARK_NODE="medium"`.
+- **Alerts.** The Teams or Outlook activity needs a connection created in the UI (no secret is stored here), so both pipelines ship the alert branch as a **Fail** activity. Create the connection in the workspace, then swap the activity.
+- **Git.** Connect the workspace in **Workspace settings, Git integration, GitHub**: repo `nikosoukov/ds-sas`, branch `main`, folder `/fabric-ds-sas-workspace`. Then commit from Source control so the Git copy is in Fabric's format.
+- **Saved outputs.** Run each notebook once in Fabric before the session so its outputs are saved (the fallback), or write the captured outputs from `deploy/.executed`.
+- **Notebook runs.** Spark notebooks run on `env_ds_osfi`; `nb_sas_00` and `nb_sas_03` to `nb_sas_05` run on the Python runtime. A headless `RunNotebook` job gives a pass or fail only, so `sparkexec.py` and `pyexec.py` are the way to see outputs and tracebacks.
+
+### Library versions observed in Fabric (Runtime 1.3)
+
+| Package | Python runtime (`nb_sas_00`, `03`, `04`, `05`) | Spark runtime (`env_ds_osfi`) | Local test |
+|---|---|---|---|
+| Python | 3.11.15 | 3.11.8 | 3.12.10 |
+| Spark / PySpark | | 3.5.5 / 3.5.1 | |
+| pandas | 2.1.4 | 2.1.4 | 3.0.3 |
+| numpy | 1.26.4 | 1.26.4 | 2.4.4 |
+| pyarrow | 17.0.0 | 14.0.2 | |
+| scikit-learn | 1.5.0 | 1.2.2 | 1.9.1 |
+| duckdb | 1.2.2 | not installed | 1.5.6 |
+| deltalake | 0.18.2 | not installed | 1.6.6 |
+| openpyxl | 3.1.2 | 3.0.10 | |
+| pyreadstat | not installed; vendored 1.3.8 in `Files/pylibs` | not installed (the notebook reads the XPT on the driver in pandas) | 1.3.6 |
+| mlflow | | mlflow-skinny 2.12.2 | not tested locally |
+| SynapseML, FLAML, LightGBM, XGBoost, SHAP | | 1.1.3, 2.7.0, 4.3.0, 2.0.3, 0.42.1 | not tested locally |
+| matplotlib | 3.8.2 | 3.8.0 | |
+
+`env_ds_osfi` pins Runtime 1.3 and the `ds_sas_helpers` wheel; the other libraries come from the runtime, so their versions follow it.
+
+### Manual setup (if you cannot run `deploy`)
+
+Create the two workspaces, the three lakehouses with schemas enabled, the shortcut, the Environment (attach the wheel from `python -m pip wheel . --no-deps` and publish), import the notebooks (default lakehouse; Spark notebooks also get `env_ds_osfi`), upload `src/ds_helpers`, `src/oca_helpers`, `data_gen` to `Files/code` and `config/` to `Files/config`, and build the pipelines from `pipelines/*.md`. Do not use `%pip` in the demo notebooks.
 
 ## Run order
 
@@ -112,24 +159,29 @@ Run every notebook once before the session. Outputs are saved as the fallback if
 
 ## Reset
 
-To rebuild from scratch: drop the `ds.*` and `oca.*` tables, delete the `Files/raw`, `Files/reference`, `Files/outputs` and `Files/interface` folders, and run the generator notebooks again. Generation is deterministic, so row counts and reconciliation results do not change.
+To rebuild the data from scratch without touching workspaces, lakehouses or notebooks:
+
+```powershell
+python -m deploy.reset              # drops Tables ds, oca, ref and the Files raw, reference, outputs, interface folders
+python -m deploy.reset --cleanup    # also deletes the helper notebook zz_exec_runner and the Files/_nb scratch folder
+```
+
+Then run `nb_ds_00_generate_data` and `nb_sas_00_generate_data` again, followed by the notebooks in the run order above. Generation is deterministic (seed 20261022), so row counts, the reconciliation result and the interface file SHA-256 do not change. The shortcut `Tables/silver/customers` is left alone. To remove everything, delete the two workspaces `OSFI-DS-SAS-Dev` and `OSFI-Workshop-Dev` in Fabric.
+
+After the session: pause or scale down the capacity, and deactivate any model endpoint.
 
 ## Verification status
 
-What was checked before the repo was published:
-
 | Check | Result |
 |---|---|
-| `pytest` (48 tests) | Passes locally: helper contracts, SAS semantics, fixed-width round trip, rules and control totals, reconciliation, generators, and an end-to-end Part II check against the reference outputs. |
-| Notebook structure | All 12 `.ipynb` files validate with nbformat. Outputs are empty. Every code cell parses. |
-| `nb_sas_00`, `nb_sas_03`, `nb_sas_04`, `nb_sas_05` | Executed end to end locally on the Python engine. Expected counts exact; stats identical to the DuckDB reference; interface file byte-equal (SHA-256 match). `nb_sas_05` shows the Python `round()` difference on 3 of 26 median groups, then passes after the fix. |
-| `nb_ds_00` to `nb_ds_05` | **Not executed.** They need Spark, MLflow, FLAML and SynapseML, which this machine does not have. Helper functions they call are tested. |
-| `nb_sas_01`, `nb_sas_02` | **Not executed.** Spark only. Structure checked. |
-| Pipelines | **Not executed.** Definitions only. |
+| `pytest` (51 tests) | Passes locally: helper contracts, SAS semantics, fixed-width round trip, rules and control totals, reconciliation, generators, the Delta I/O helper and an end-to-end Part II check against the reference outputs. |
+| `nb_sas_00` to `nb_sas_05` | **Ran in Fabric** (November 26, 2026). Bronze 1,000,000 = file lines; per-rule counts exact; silver 985,000 + 15,000 rejects; DuckDB equals pandas; 3-sheet workbook; reconciliation PASS; byte-equal interface file, SHA-256 `8657643b…f797`. |
+| `pl_oca_annual` | **Ran green in Fabric**: 714 s, all five activities Succeeded, `act_alert` did not run. |
+| `nb_ds_00` to `nb_ds_03` | **Ran in Fabric** (first tenant): AUC 0.8279 baseline, 0.8306 wrangled, `ml_ds_credit_risk_pd` v1 registered with signature and 4 tags. |
+| `nb_ds_04` | **Ran, fails its acceptance check**: the SynapseML challenger (0.8214) does not beat v1 (0.8306). Needs a fix before Demo 4. |
+| `nb_ds_05`, `pl_ds_monthly_scoring` | **Not run.** |
 
-Everything marked "Verify in Fabric" in the notebooks and pipeline definitions is consolidated in [docs/rehearsal-checklist.md](docs/rehearsal-checklist.md).
-
-Open decisions are listed in the same checklist, under "Decisions to confirm before the session".
+Details, IDs and the problems found and fixed while running in Fabric are in [docs/build-log.md](docs/build-log.md). Raw outputs are in `docs/evidence/`. Everything marked "Verify in Fabric" is consolidated in [docs/rehearsal-checklist.md](docs/rehearsal-checklist.md), with the open decisions under "Decisions to confirm before the session".
 
 ## Build rules followed
 

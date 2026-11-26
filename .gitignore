@@ -18,3 +18,9 @@ data/local/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Deploy scratch (state, vendored wheels, executed notebooks)
+deploy/.state.json
+deploy/.vendor/
+deploy/.executed/
+

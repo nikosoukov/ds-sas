@@ -48,7 +48,8 @@ def delta_sink(table_path: str) -> Callable[[dict], None]:
 
     def _write(record: dict) -> None:
         import pandas as pd
-        from deltalake import write_deltalake
+
+        from oca_helpers.lakeio import write_deltalake
 
         write_deltalake(table_path, pd.DataFrame([record]), mode="append")
 
