@@ -2,6 +2,18 @@
 
 Use with `docs/runbook.md` and `docs/demo-build-brief.md` section 8. Tick each box when done. Synthetic data only.
 
+## Status after the Fabric build (November 26, 2026)
+
+Ticked below = verified by a real Fabric run, details in [`build-log.md`](build-log.md).
+
+- [x] Part II notebooks `nb_sas_00` to `nb_sas_05` ran in Fabric and passed their acceptance checks.
+- [x] `pl_oca_annual` ran green (run `51f7eae3-b165-4c1e-ba89-a845a6287b5b`).
+- [x] Deck copy v3 saved outside the repo: slide 25 matches the repo's macro and function; slides 17 and 31 show "Tested" for the validated items (decision (d) below is resolved).
+- [ ] Saved outputs in the Fabric notebooks themselves (run each once, or write the captured outputs in).
+- [ ] `nb_ds_04` v2 does not beat v1 (0.8214 against 0.8306): fix, then run `nb_ds_04` and `nb_ds_05` and `pl_ds_monthly_scoring` (decision (c) is resolved for Part II only).
+- [ ] Git connection, Teams or Outlook alert connection, real UI screenshots, delete `zz_exec_runner`.
+- [ ] Resume the capacity `fabricf4fdw01` before rehearsal and pause it after.
+
 ## Wednesday (brief section 8)
 
 - [ ] Generate the data: run `nb_ds_00_generate_data` and `nb_sas_00_generate_data`.
@@ -10,7 +22,7 @@ Use with `docs/runbook.md` and `docs/demo-build-brief.md` section 8. Tick each b
 - [ ] Run both pipelines once: `pl_ds_monthly_scoring` with `score_date = 2025-11-30` (baseline), then `pl_oca_annual` with `scenario = B`.
 - [ ] Capture screenshots of each key moment into `docs/screenshots/` (the folder holds only `.gitkeep`). Include the Copilot draft for Demo 8.
 - [ ] Time each demo against the deck: 7 / 6 / 8 / 6 / 6 · 7 / 7 / 7 / 7 min. Cut a step rather than overrun.
-- [ ] In the deck, switch the validated "In demo" items on slides 17 and 31 to "Tested". The deck is not in this repo.
+- [x] In the deck copy, the validated "In demo" items on slides 17 and 31 now read "Tested". The deck is not in this repo.
 
 ## Thursday (brief section 8)
 
@@ -198,6 +210,6 @@ Each point is stated as a fact. The status line shows what was checked against t
 
 - [ ] **(a) Demo 4 registers the SynapseML model as version 2, not the better of AutoML and SynapseML.** The model registered is `lgbm_synapseml_full` (`mlflow.spark` flavor), tagged `validation_status = challenger`. The FLAML best model is kept as the comparison run `automl_flaml_120s` and is not registered. *Status: confirmed.* The markdown above the register cell in `nb_ds_04_automl_synapseml` gives the reason: `nb_ds_05_batch_scoring` scores with `MLFlowTransformer` on the Spark flavor. That is the notebook's stated reason and it is untested here. The brief's Demo 4 step 5 (register the better of the two) and step 6 (log the FLAML model as sklearn/LightGBM for endpoints) differ from the notebook; step 6 is not in `nb_ds_04`.
 - [ ] **(b) `nb_ds_04` runs about 4 minutes with `run_automl = True` and under 3 minutes with `False`.** *Status: corrected.* The notebook states "AutoML about 2 minutes, then LightGBM" (markdown above the AutoML cell) and expects under 3 minutes with `run_automl = False` (last markdown cell). No notebook states the 4-minute total. The AutoML budget is 120 seconds (`automl_time_budget = 120`), and the 4 minutes is an estimate that adds LightGBM and setup. The notebooks have no saved outputs, so both figures must be measured on F4. The parameter default is `run_automl = True`, so a live run with defaults is over the 3-minute rule.
-- [ ] **(c) The Part II Spark notebooks `nb_sas_01_import` and `nb_sas_02_validate` have not been executed.** *Status: confirmed.* Both files hold no saved outputs and no execution counts; this is true of all 12 notebooks. The README's verification table records both as not executed. The README also records the six Part I notebooks and both pipelines as not executed.
-- [ ] **(d) The slide 25 `%stats` macro was not checked against the deck, because the deck is not in the repo.** *Status: confirmed.* The repo has no `.pptx`, `.ppt` or `.pdf` file. `sas/03_stats_macro.sas` and the markdown in `nb_sas_03_statistics` say the macro mirrors slide 25; that comparison has not been made.
+- [x] **(c) `nb_sas_01_import` and `nb_sas_02_validate` were executed in Fabric.** *Status: resolved on November 26, 2026.* `nb_sas_01` took 107 s and `nb_sas_02` 72 s; both passed their acceptance checks and ran again inside `pl_oca_annual`. The stored notebooks still have no saved outputs. The Part I notebooks `nb_ds_00` to `nb_ds_04` ran only in the first rehearsal tenant; `nb_ds_05` and `pl_ds_monthly_scoring` have not run.
+- [x] **(d) The slide 25 `%stats` macro now matches the repo.** *Status: resolved.* The deck had `silver.&prog._earn`, `var total_earn` and `mean_earn`/`sum_earn`. Slide 25 in the v3 copy now shows `silver.silver_earnings`, `var total_earn contrib_ee` and the columns `mean_total_earn`, `median_contrib_ee`, `sum_contrib_ee`, as in `sas/03_stats_macro.sas` and `nb_sas_03_statistics`. The deck stays outside the repo.
 - [ ] **(e) The loan-book generator is tuned for AUC, so the brief's coefficients 0.5 and 0.4 are not used.** *Status: corrected.* Only the loan-book generator is AUC-tuned: `data_gen/gen_loan_book.py` sets `NOISE_SD = 2.0`, `UTIL_FLAG_COEF = 2.0` and `LTV_FLAG_COEF = 1.2` (lines 50 to 52), with a comment at lines 47 to 49 that says they were tuned against the brief's acceptance checks. The brief's 0.5 (utilization above 0.9) and 0.4 (LTV above 0.85) are therefore not used. The earnings generator (`data_gen/gen_oca_files.py`) has no AUC target; it is not part of this decision.

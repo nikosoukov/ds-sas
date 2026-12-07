@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Helpers for the OSFI Session 3 Fabric demos: Data Science and SAS-to-Python. Synthetic data only."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26", "pandas>=2.2"]
+dependencies = ["numpy>=1.24", "pandas>=1.5"]
 
 [project.optional-dependencies]
 ds = ["scikit-learn>=1.4"]
@@ -27,9 +27,12 @@ dev = [
   "ipykernel>=6.29",
 ]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["ds_helpers*", "oca_helpers*"]
+[tool.setuptools]
+packages = ["ds_helpers", "oca_helpers", "data_gen"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+data_gen = "data_gen"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
